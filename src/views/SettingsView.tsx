@@ -1,6 +1,6 @@
 /** Settings: appearance, accounts, categories, portability and About. */
 
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { FiBookOpen, FiDownload, FiEdit2, FiPlus, FiTrash2, FiUpload } from 'react-icons/fi';
 
 import { AccountDialog } from '../components/AccountDialog';
@@ -9,7 +9,7 @@ import { ConfirmDialog, Dialog } from '../components/Dialog';
 import { RecurringDialog } from '../components/RecurringDialog';
 import { CsvImportDialog } from '../components/CsvImportDialog';
 import { useBudget } from '../state/store';
-import { accountBalance, formatMoney } from '../domain/money';
+import { formatMoney } from '../domain/money';
 import { ACHIEVEMENTS } from '../domain/achievements';
 import { levelProgress } from '../domain/progress';
 import { formatDate, todayISO } from '../domain/date';
@@ -72,6 +72,14 @@ export function SettingsView({ onOpenManual }: SettingsViewProps) {
   const [passphrase, setPassphrase] = useState('');
   const [syncBusy, setSyncBusy] = useState(false);
   const noticeRef = useRef<HTMLParagraphElement>(null);
+  const balances = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const account of accounts) map.set(account.id, account.openingBalance);
+    for (const transaction of transactions) {
+      map.set(transaction.accountId, (map.get(transaction.accountId) ?? 0) + transaction.amount);
+    }
+    return map;
+  }, [accounts, transactions]);
 
   useEffect(() => {
     const unsubscribe = subscribeSync(setSyncStatus);
@@ -261,10 +269,16 @@ export function SettingsView({ onOpenManual }: SettingsViewProps) {
   return (
     <section className="settings">
       <header className="settings__head">
-        <h1 className="settings__title">Settings</h1>
-        <p className="settings__subtitle">
-          Everything is stored on this device. Export a JSON backup before clearing browser data.
-        </p>
+        <div>
+          <h1 className="settings__title">Settings</h1>
+          <p className="settings__subtitle">
+            Everything is stored on this device. Export a JSON backup before clearing browser data.
+          </p>
+        </div>
+        <button type="button" className="button" onClick={onOpenManual}>
+          <FiBookOpen aria-hidden="true" />
+          Open manual
+        </button>
       </header>
 
       {notice && (!notice.where || notice.where === 'page') && (
@@ -299,55 +313,29 @@ export function SettingsView({ onOpenManual }: SettingsViewProps) {
             <span style={{ width: `${Math.round(ratio * 100)}%` }} />
           </div>
 
-          <div className="stat-grid">
-            <div className="stat">
-              <strong>{settings.progress.totalLogged}</strong>
-              <span>logged</span>
-            </div>
-            <div className="stat">
-              <strong>{settings.progress.bestStreak}</strong>
-              <span>best streak</span>
-            </div>
-            <div className="stat">
-              <strong>{settings.progress.underBudgetMonths}</strong>
-              <span>months under</span>
-            </div>
-            <div className="stat">
-              <strong>{settings.progress.bestSavingsStreak}</strong>
-              <span>savings streak</span>
-            </div>
-            <div className="stat">
-              <strong>{settings.progress.reconciled}</strong>
-              <span>reconciled</span>
-            </div>
-            <div className="stat">
-              <strong>
-                {settings.progress.unlocked.length}/{ACHIEVEMENTS.length}
-              </strong>
-              <span>achievements</span>
-            </div>
-          </div>
-
-          <ul className="achievement-list">
+          <dl className="progress-stats">
+            <div><dt>Logged</dt><dd>{settings.progress.totalLogged}</dd></div>
+            <div><dt>Best streak</dt><dd>{settings.progress.bestStreak}</dd></div>
+            <div><dt>Months under</dt><dd>{settings.progress.underBudgetMonths}</dd></div>
+            <div><dt>Savings streak</dt><dd>{settings.progress.bestSavingsStreak}</dd></div>
+            <div><dt>Reconciled</dt><dd>{settings.progress.reconciled}</dd></div>
+            <div><dt>Achievements</dt><dd>{settings.progress.unlocked.length}/{ACHIEVEMENTS.length}</dd></div>
+          </dl>
+          <div className="achievement-grid">
             {ACHIEVEMENTS.map((achievement) => {
               const unlocked = unlockedIds.has(achievement.id);
               return (
-                <li
+                <span
                   key={achievement.id}
-                  className={`achievement${unlocked ? ' achievement--on' : ''}`}
+                  className={`achievement-chip${unlocked ? ' achievement-chip--on' : ''}`}
+                  title={achievement.description}
                 >
-                  <span className="achievement__mark" aria-hidden="true">
-                    {achievement.title.slice(0, 1)}
-                  </span>
-                  <span className="achievement__body">
-                    <strong>{achievement.title}</strong>
-                    <span>{achievement.description}</span>
-                  </span>
-                  <span className="achievement__state">{unlocked ? 'Unlocked' : 'Locked'}</span>
-                </li>
+                  <span aria-hidden="true">{unlocked ? '✓' : '🔒'}</span>
+                  {achievement.title}
+                </span>
               );
             })}
-          </ul>
+          </div>
         </div>
       </div>
 
@@ -465,13 +453,13 @@ export function SettingsView({ onOpenManual }: SettingsViewProps) {
                   <span
                     className={`settings-list__value${
                       account.type === 'credit' &&
-                      accountBalance(account, transactions) < 0
+                      (balances.get(account.id) ?? account.openingBalance) < 0
                         ? ' amount--out'
                         : ''
                     }`}
                   >
                     {formatMoney(
-                      accountBalance(account, transactions),
+                      balances.get(account.id) ?? account.openingBalance,
                       settings.currency,
                       settings.locale,
                       settings.hideBalances,
@@ -755,7 +743,7 @@ export function SettingsView({ onOpenManual }: SettingsViewProps) {
                 leaves this device; a forgotten passphrase cannot be recovered.
               </p>
               <label className="field">
-                <span>Relay URL</span>
+                <span className="field__label">Relay URL</span>
                 <input
                   className="input"
                   type="url"
@@ -766,7 +754,7 @@ export function SettingsView({ onOpenManual }: SettingsViewProps) {
                 />
               </label>
               <label className="field">
-                <span>Passphrase</span>
+                <span className="field__label">Passphrase</span>
                 <input
                   className="input"
                   type="password"
@@ -1019,6 +1007,7 @@ export function SettingsView({ onOpenManual }: SettingsViewProps) {
           title="Create sync space?"
           message="Creates an encrypted space on the relay using this passphrase and uploads local data. If a space already exists for this passphrase, Budget joins it. The passphrase cannot be recovered."
           confirmLabel="Create space"
+          danger={false}
           busy={syncBusy}
           onConfirm={() => void handleCreateSpace()}
           onClose={() => setCreateOpen(false)}

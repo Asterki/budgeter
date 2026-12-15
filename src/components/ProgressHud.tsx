@@ -140,15 +140,19 @@ export function ProgressHud() {
                 </strong>
               </div>
               <div className="hud__badges">
-                {ACHIEVEMENTS.map((achievement) => (
-                  <span
-                    key={achievement.id}
-                    className={`achievement-dot${unlocked.has(achievement.id) ? ' achievement-dot--on' : ''}`}
-                    title={`${achievement.title} — ${achievement.description}`}
-                  >
-                    {achievement.title.slice(0, 1)}
-                  </span>
-                ))}
+                {ACHIEVEMENTS.map((achievement) => {
+                  const owned = unlocked.has(achievement.id);
+                  return (
+                    <span
+                      key={achievement.id}
+                      className={`achievement-chip${owned ? ' achievement-chip--on' : ''}`}
+                      title={`${achievement.title} — ${achievement.description}`}
+                    >
+                      <span aria-hidden="true">{owned ? '✓' : '🔒'}</span>
+                      {achievement.title}
+                    </span>
+                  );
+                })}
               </div>
             </div>
           </div>

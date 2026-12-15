@@ -10,13 +10,17 @@ interface RewardsProps {
   settings: Settings;
 }
 
+let audioContext: AudioContext | null = null;
+
 function playChime(): void {
   try {
     const AudioContextClass =
       window.AudioContext ??
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioContextClass) return;
-    const context = new AudioContextClass();
+    audioContext ??= new AudioContextClass();
+    if (audioContext.state === 'suspended') void audioContext.resume();
+    const context = audioContext;
     const oscillator = context.createOscillator();
     const gain = context.createGain();
     oscillator.type = 'sine';
@@ -27,7 +31,6 @@ function playChime(): void {
     oscillator.connect(gain).connect(context.destination);
     oscillator.start();
     oscillator.stop(context.currentTime + 0.24);
-    oscillator.addEventListener('ended', () => void context.close());
   } catch {
     // Audio is a nicety; never block a save because a device refuses it.
   }

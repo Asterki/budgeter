@@ -13,7 +13,7 @@ import {
   startOfMonth,
   todayISO,
 } from '../domain/date';
-import { formatMoney } from '../domain/money';
+import { formatMoney, formatPercent } from '../domain/money';
 import {
   bucketFor,
   categoryTrends,
@@ -91,16 +91,7 @@ export function ReportsView() {
 
   const hidden = settings.hideBalances;
   const money = (cents: number) => formatMoney(cents, settings.currency, settings.locale, hidden);
-  const percent = (ratio: number) => {
-    try {
-      return new Intl.NumberFormat(settings.locale, {
-        style: 'percent',
-        maximumFractionDigits: 1,
-      }).format(ratio);
-    } catch {
-      return `${(ratio * 100).toFixed(1)}%`;
-    }
-  };
+  const percent = (ratio: number) => formatPercent(ratio, settings.locale, 1);
   const signedPercent = (value: number | null) =>
     value === null ? 'New' : `${value > 0 ? '+' : ''}${percent(value / 100)}`;
 
@@ -177,7 +168,7 @@ export function ReportsView() {
           {kind === 'custom' && (
             <div className="reports__dates">
               <label className="field">
-                <span>From</span>
+                <span className="field__label">From</span>
                 <input
                   className="input"
                   type="date"
@@ -187,7 +178,7 @@ export function ReportsView() {
                 />
               </label>
               <label className="field">
-                <span>To</span>
+                <span className="field__label">To</span>
                 <input
                   className="input"
                   type="date"

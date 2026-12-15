@@ -1,7 +1,7 @@
 /** Toolbar for the ledger: live search, filters and sorting. */
 
 import type { RefObject } from 'react';
-import { FiFilter, FiX } from 'react-icons/fi';
+import { FiSearch, FiX } from 'react-icons/fi';
 
 import type { Account, Category } from '../domain/types';
 import type { LedgerFilters, LedgerSort } from '../domain/ledger';
@@ -18,10 +18,10 @@ interface FilterBarProps {
 }
 
 const SORT_LABELS: { value: LedgerSort; label: string }[] = [
-  { value: 'date-desc', label: 'Newest first' },
-  { value: 'date-asc', label: 'Oldest first' },
-  { value: 'amount-desc', label: 'Largest amount' },
-  { value: 'amount-asc', label: 'Smallest amount' },
+  { value: 'date-desc', label: 'Sort: Newest' },
+  { value: 'date-asc', label: 'Sort: Oldest' },
+  { value: 'amount-desc', label: 'Sort: Largest' },
+  { value: 'amount-asc', label: 'Sort: Smallest' },
 ];
 
 export function FilterBar({
@@ -53,7 +53,7 @@ export function FilterBar({
       <div className="filter-bar__row">
         <label className="search-field">
           <span className="search-field__icon" aria-hidden="true">
-            <FiFilter />
+            <FiSearch />
           </span>
           <input
             ref={searchRef}
@@ -61,7 +61,7 @@ export function FilterBar({
             value={filters.search}
             onChange={(event) => patch({ search: event.target.value })}
             placeholder={
-              hideBalances ? 'Search payee, notes or tags…' : 'Search payee, notes or amount…'
+              hideBalances ? 'Search payee, notes…' : 'Search payee, notes, amount…'
             }
             aria-label="Search transactions"
           />
@@ -69,18 +69,20 @@ export function FilterBar({
         </label>
 
         <label className="filter-field">
-          <span className="filter-field__label">From</span>
+          <span className="sr-only">From date</span>
           <input
             className="input"
+            aria-label="From date"
             type="date"
             value={filters.from}
             onChange={(event) => patch({ from: event.target.value })}
           />
         </label>
         <label className="filter-field">
-          <span className="filter-field__label">To</span>
+          <span className="sr-only">To date</span>
           <input
             className="input"
+            aria-label="To date"
             type="date"
             value={filters.to}
             onChange={(event) => patch({ to: event.target.value })}
@@ -88,14 +90,15 @@ export function FilterBar({
         </label>
 
         {showAccountFilter && (
-          <label className="filter-field">
-            <span className="filter-field__label">Account</span>
+          <label className="filter-field filter-field--account">
+            <span className="sr-only">Account</span>
             <select
               className="input"
+              aria-label="Filter by account"
               value={filters.accountId}
               onChange={(event) => patch({ accountId: event.target.value })}
             >
-              <option value="all">All accounts</option>
+              <option value="all">Account: all</option>
               {accounts
                 .filter((account) => !account.archived)
                 .map((account) => (
@@ -107,15 +110,16 @@ export function FilterBar({
           </label>
         )}
 
-        <label className="filter-field">
-          <span className="filter-field__label">Category</span>
+        <label className="filter-field filter-field--category">
+          <span className="sr-only">Category</span>
           <select
             className="input"
+            aria-label="Filter by category"
             value={filters.categoryId}
             onChange={(event) => patch({ categoryId: event.target.value })}
           >
-            <option value="all">All categories</option>
-            <option value="uncategorized">Uncategorized</option>
+            <option value="all">Category: all</option>
+            <option value="uncategorized">Category: uncategorized</option>
             {categories
               .filter((category) => !category.archived)
               .map((category) => (
@@ -126,10 +130,11 @@ export function FilterBar({
           </select>
         </label>
 
-        <label className="filter-field">
-          <span className="filter-field__label">Tag</span>
-          <select className="input" value={filters.tag} onChange={(event) => patch({ tag: event.target.value })}>
-            <option value="">All tags</option>
+        <label className="filter-field filter-field--tag">
+          <span className="sr-only">Tag</span>
+          <select className="input"
+            aria-label="Filter by tag" value={filters.tag} onChange={(event) => patch({ tag: event.target.value })}>
+            <option value="">Tag: all</option>
             {tags.map((tag) => (
               <option key={tag} value={tag}>
                 {tag}
@@ -138,25 +143,27 @@ export function FilterBar({
           </select>
         </label>
 
-        <label className="filter-field">
-          <span className="filter-field__label">Status</span>
+        <label className="filter-field filter-field--status">
+          <span className="sr-only">Status</span>
           <select
             className="input"
+            aria-label="Filter by status"
             value={filters.cleared}
             onChange={(event) =>
               patch({ cleared: event.target.value as LedgerFilters['cleared'] })
             }
           >
-            <option value="all">All</option>
-            <option value="cleared">Cleared</option>
-            <option value="uncleared">Uncleared</option>
+            <option value="all">Status: all</option>
+            <option value="cleared">Status: cleared</option>
+            <option value="uncleared">Status: uncleared</option>
           </select>
         </label>
 
-        <label className="filter-field">
-          <span className="filter-field__label">Sort</span>
+        <label className="filter-field filter-field--sort">
+          <span className="sr-only">Sort</span>
           <select
             className="input"
+            aria-label="Sort transactions"
             value={filters.sort}
             onChange={(event) => patch({ sort: event.target.value as LedgerSort })}
           >

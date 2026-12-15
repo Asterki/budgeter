@@ -173,12 +173,12 @@ export function CalendarView({ onOpenTransaction }: CalendarViewProps) {
       </div>
 
       <div className="calendar__grid-wrap">
-        <div className="calendar__weekdays" aria-hidden="true">
+        <div className="calendar__weekdays">
           {WEEKDAYS.map((day) => (
             <span key={day}>{day}</span>
           ))}
         </div>
-        <div className="calendar__grid" role="grid" aria-label={`${monthLabel(cursor)} calendar`}>
+        <div className="calendar__grid" role="group" aria-label={`${monthLabel(cursor)} calendar`}>
           {grid.map((week) =>
             week.map((date) => {
               const actual = byDate.get(date)?.length ?? 0;

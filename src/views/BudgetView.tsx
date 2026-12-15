@@ -12,7 +12,7 @@ import {
   nextMonth,
   previousMonth,
 } from '../domain/budget';
-import { formatMoney, parseAmount } from '../domain/money';
+import { formatMoney, formatPercent, parseAmount } from '../domain/money';
 import { monthLabel, todayISO } from '../domain/date';
 import type { Budget, Category } from '../domain/types';
 
@@ -261,9 +261,7 @@ export function BudgetView({ onOpenCategory }: BudgetViewProps) {
             {formatMoney(summary.spent, settings.currency, settings.locale, hidden)} out
             {' · '}
             {summary.savingsRate >= 0 ? 'saved ' : 'overspent '}
-            {Intl.NumberFormat(settings.locale, { style: 'percent', maximumFractionDigits: 0 }).format(
-              Math.abs(summary.savingsRate),
-            )}
+            {formatPercent(Math.abs(summary.savingsRate), settings.locale)}
           </p>
         </div>
         <div className="budget__month">

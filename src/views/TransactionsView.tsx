@@ -7,6 +7,7 @@ import { useIsMobile } from '../components/AppShell';
 import { FilterBar } from '../components/FilterBar';
 import { QuickAdd } from '../components/QuickAdd';
 import { TransactionRow } from '../components/TransactionRow';
+import { useDebouncedValue } from '../state/hooks';
 import { useBudget } from '../state/store';
 import type { NavSelection, TransactionScope } from '../state/navigation';
 import {
@@ -120,17 +121,22 @@ export function TransactionsView({
     });
   }, [recurring, transactions, selection.scope, categoriesById]);
 
+  const debouncedSearch = useDebouncedValue(filters.search, 200);
+  const effectiveFilters = useMemo(
+    () => ({ ...filters, search: debouncedSearch }),
+    [filters, debouncedSearch],
+  );
   const filtered = useMemo(
     () =>
       filterTransactions(
         scoped,
-        filters,
+        effectiveFilters,
         payeeNames,
         settings.currency,
         settings.locale,
         settings.hideBalances,
       ),
-    [scoped, filters, payeeNames, settings.currency, settings.locale, settings.hideBalances],
+    [scoped, effectiveFilters, payeeNames, settings.currency, settings.locale, settings.hideBalances],
   );
 
   const days = useMemo(() => groupByDate(filtered, filters.sort), [filtered, filters.sort]);
@@ -386,9 +392,25 @@ export function TransactionsView({
 
       {days.length === 0 && upcoming.length === 0 ? (
         <div className="empty-state">
-          <h2>No transactions yet</h2>
+          <h2>
+            {filters.search ||
+            filters.from ||
+            filters.to ||
+            filters.categoryId !== 'all' ||
+            filters.accountId !== 'all' ||
+            filters.tag ||
+            filters.cleared !== 'all'
+              ? 'No matching transactions'
+              : 'No transactions yet'}
+          </h2>
           <p>
-            {filters.search || filters.categoryId !== 'all' || filters.accountId !== 'all'
+            {filters.search ||
+            filters.from ||
+            filters.to ||
+            filters.categoryId !== 'all' ||
+            filters.accountId !== 'all' ||
+            filters.tag ||
+            filters.cleared !== 'all'
               ? 'Nothing matches these filters. Clear them or switch scope.'
               : 'Record your first expense, income or transfer to start the ledger.'}
           </p>

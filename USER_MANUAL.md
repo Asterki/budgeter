@@ -44,11 +44,13 @@ Settings, categories and the theme are saved immediately as you change them.
 ### Mobile (up to 860 px)
 
 - Bottom tabs switch between **Transactions**, **Accounts**, **Budget** and
-  **More**. More holds Forecast, Reports, Calendar, Settings and **User manual**.
+  **More**. More opens a bottom sheet with Forecast, Reports, Calendar,
+  Settings and **User manual**.
 - The left rail is replaced by a scope selector in the ledger header; accounts
   are a dedicated tab.
 - Creation and detail dialogs slide up as thumb-zone bottom sheets. Drag the
-  handle down, tap the backdrop or press `Esc` to close.
+  handle down, tap the backdrop or press `Esc` to close. The floating **+**
+  opens a quick-add sheet with an **Open full form** option for every field.
 
 ---
 

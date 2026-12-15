@@ -1,15 +1,11 @@
 /** Dedicated account overview, especially useful on mobile where the rail is hidden. */
 
+import { useMemo } from 'react';
 import { FiCreditCard, FiEdit2, FiPlus } from 'react-icons/fi';
 
 import { useBudget } from '../state/store';
 import { netWorth } from '../domain/ledger';
-import {
-  accountBalance,
-  creditAvailable,
-  creditOwed,
-  formatMoney,
-} from '../domain/money';
+import { formatMoney } from '../domain/money';
 import type { Account } from '../domain/types';
 
 const ACCOUNT_TYPE_LABEL: Record<Account['type'], string> = {
@@ -36,12 +32,20 @@ export function AccountsView({
   const active = accounts.filter((account) => !account.archived);
   const archived = accounts.filter((account) => account.archived);
   const worth = netWorth(accounts, transactions);
+  const balances = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const account of accounts) map.set(account.id, account.openingBalance);
+    for (const transaction of transactions) {
+      map.set(transaction.accountId, (map.get(transaction.accountId) ?? 0) + transaction.amount);
+    }
+    return map;
+  }, [accounts, transactions]);
 
   function renderAccount(account: Account) {
-    const balance = accountBalance(account, transactions);
+    const balance = balances.get(account.id) ?? account.openingBalance;
     const isCredit = account.type === 'credit';
-    const owed = isCredit ? creditOwed(account, transactions) : 0;
-    const available = isCredit ? creditAvailable(account, transactions) : null;
+    const owed = isCredit ? Math.max(0, -balance) : 0;
+    const available = isCredit && account.creditLimit ? Math.max(0, account.creditLimit - owed) : null;
     const utilization =
       isCredit && account.creditLimit && !masked
         ? Math.min(1, owed / account.creditLimit)

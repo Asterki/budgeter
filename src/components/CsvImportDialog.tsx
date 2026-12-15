@@ -173,7 +173,7 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
     >
       <form id="csv-import-form" className="form" onSubmit={handleSubmit}>
         <label className="field">
-          <span>CSV file</span>
+          <span className="field__label">CSV file</span>
           <input className="input" type="file" accept=".csv,text/csv" onChange={handleFile} />
         </label>
         {fileName && <p className="hint">{fileName}</p>}
@@ -181,7 +181,7 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
         {table && (
           <>
             <label className="field">
-              <span>Import into account</span>
+              <span className="field__label">Import into account</span>
               <select
                 className="input"
                 value={accountId}
@@ -196,7 +196,7 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
             </label>
 
             <label className="field">
-              <span>Date format</span>
+              <span className="field__label">Date format</span>
               <select
                 className="input"
                 value={format}
@@ -291,7 +291,7 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
           </>
         )}
 
-        {error && <p className="form-error">{error}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
         {!table && (
           <p className="hint">Choose a .csv file to preview it, then confirm the column mapping.</p>
         )}

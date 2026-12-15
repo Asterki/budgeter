@@ -93,6 +93,8 @@ export function parseAmount(input: string, locale = 'en-US'): number {
   return negative ? -total : total;
 }
 
+const moneyFormatters = new Map<string, Intl.NumberFormat>();
+
 /** Formats integer cents for display using the configured currency and locale. */
 export function formatMoney(
   cents: number,
@@ -103,15 +105,41 @@ export function formatMoney(
   if (hidden) return '••••';
   if (!Number.isFinite(cents)) return '';
   try {
-    return new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(cents / 100);
+    const key = `${locale}|${currency}`;
+    let formatter = moneyFormatters.get(key);
+    if (!formatter) {
+      formatter = new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      moneyFormatters.set(key, formatter);
+    }
+    return formatter.format(cents / 100);
   } catch {
     // A half-typed currency or locale should never take the app down.
     return `${(cents / 100).toFixed(2)} ${currency}`.trim();
+  }
+}
+
+const percentFormatters = new Map<string, Intl.NumberFormat>();
+
+/** Formats a ratio (0.25 → 25%) using a cached locale formatter. */
+export function formatPercent(ratio: number, locale: string, digits = 0): string {
+  try {
+    const key = `${locale}|${digits}`;
+    let formatter = percentFormatters.get(key);
+    if (!formatter) {
+      formatter = new Intl.NumberFormat(locale, {
+        style: 'percent',
+        maximumFractionDigits: digits,
+      });
+      percentFormatters.set(key, formatter);
+    }
+    return formatter.format(ratio);
+  } catch {
+    return `${(ratio * 100).toFixed(digits)}%`;
   }
 }
 

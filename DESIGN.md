@@ -50,9 +50,10 @@ Dark is the reference theme (`:root[data-theme='dark']`); light is the default
 
 ## Components
 
-- **Buttons:** primary uses the accent emphasis background; secondary uses a
-  subtle surface with a 1px border; destructive actions use danger text and only
-  fill with danger on an active/hover state.
+- **Buttons:** primary actions use the green `--primary` background; links and
+  focus use the blue `--accent`; secondary uses a subtle surface with a 1px
+  border; destructive actions use danger text and only fill with danger on an
+  active/hover state.
 - **Cards:** subtle surface, 1px default border, 6px radius, zero outer shadow.
 - **Inputs:** 1px border, accent focus ring, no rounded pill shapes.
 - **Dialogs:** compact centred modal with a header, body and footer; on mobile it

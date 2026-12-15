@@ -63,7 +63,7 @@ export function ForecastView() {
     return (
       <section className="forecast">
         <div className="empty-state">
-          <h1>Nothing to forecast</h1>
+          <h2>Nothing to forecast</h2>
           <p>Add an account and a starting balance to project the next few months.</p>
         </div>
       </section>

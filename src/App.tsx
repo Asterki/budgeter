@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
+  FiBookOpen,
+  FiChevronRight,
   FiCreditCard,
   FiList,
   FiMoreHorizontal,
@@ -9,8 +11,10 @@ import {
 } from 'react-icons/fi';
 
 import { AccountDialog } from './components/AccountDialog';
+import { BottomSheet } from './components/BottomSheet';
 import { AppShell, useIsMobile } from './components/AppShell';
 import { Dialog } from './components/Dialog';
+import { QuickAdd } from './components/QuickAdd';
 import { Rewards } from './components/Rewards';
 import { Sidebar } from './components/Sidebar';
 import { Toasts } from './components/Toasts';
@@ -21,6 +25,7 @@ import { monthRange } from './domain/budget';
 import { useBudget } from './state/store';
 import {
   INITIAL_SELECTION,
+  MORE_VIEWS,
   PLANNING_GROUP,
   VIEW_GROUP,
   type NavItem,
@@ -32,7 +37,6 @@ import { AccountsView } from './views/AccountsView';
 import { BudgetView } from './views/BudgetView';
 import { CalendarView } from './views/CalendarView';
 import { ForecastView } from './views/ForecastView';
-import { MoreView } from './views/MoreView';
 import { ReportsView } from './views/ReportsView';
 import { SettingsView } from './views/SettingsView';
 import { TransactionsView } from './views/TransactionsView';
@@ -59,6 +63,8 @@ export function App() {
   const [detail, setDetail] = useState<{ transactionId: string | null } | null>(null);
   const [accountDialog, setAccountDialog] = useState<Account | null | undefined>(undefined);
   const [manualOpen, setManualOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
   const [searchSignal, setSearchSignal] = useState(0);
   const [composeSignal, setComposeSignal] = useState(0);
   const [budgetJump, setBudgetJump] = useState<{
@@ -194,7 +200,8 @@ export function App() {
             const Icon = tab.icon;
             const active =
               tab.view === 'more'
-                ? selection.view === 'more' ||
+                ? moreOpen ||
+                  selection.view === 'more' ||
                   selection.view === 'settings' ||
                   PLANNING_GROUP.some((item) => item.view === selection.view)
                 : selection.view === tab.view;
@@ -203,8 +210,12 @@ export function App() {
                 key={tab.view}
                 type="button"
                 className={`tabbar__item${active ? ' tabbar__item--active' : ''}`}
-                aria-current={active ? 'page' : undefined}
-                onClick={() => setSelection((prev) => ({ ...prev, view: tab.view }))}
+                aria-current={active && tab.view !== 'more' ? 'page' : undefined}
+                aria-expanded={tab.view === 'more' ? moreOpen : undefined}
+                onClick={() => {
+                  if (tab.view === 'more') setMoreOpen(true);
+                  else setSelection((prev) => ({ ...prev, view: tab.view }));
+                }}
               >
                 <Icon aria-hidden="true" />
                 <span>{tab.label}</span>
@@ -217,7 +228,7 @@ export function App() {
         <button
           type="button"
           className="fab"
-          onClick={() => setDetail({ transactionId: null })}
+          onClick={() => setComposerOpen(true)}
           aria-label="Add transaction"
         >
           <FiPlus aria-hidden="true" />
@@ -253,11 +264,74 @@ export function App() {
       {selection.view === 'settings' && (
         <SettingsView onOpenManual={() => setManualOpen(true)} />
       )}
-      {selection.view === 'more' && (
-        <MoreView
-          onSelect={(view) => setSelection((prev) => ({ ...prev, view }))}
-          onOpenManual={() => setManualOpen(true)}
-        />
+      {isMobile && (
+        <BottomSheet open={moreOpen} title="More" onClose={() => setMoreOpen(false)}>
+          <div className="more-list">
+            {MORE_VIEWS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.view}
+                  type="button"
+                  className="more-list__item"
+                  onClick={() => {
+                    setSelection((prev) => ({ ...prev, view: item.view }));
+                    setMoreOpen(false);
+                  }}
+                >
+                  <Icon aria-hidden="true" />
+                  <span>{item.label}</span>
+                  <FiChevronRight className="more-list__chevron" aria-hidden="true" />
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              className="more-list__item"
+              onClick={() => {
+                setSelection((prev) => ({ ...prev, view: 'settings' }));
+                setMoreOpen(false);
+              }}
+            >
+              <FiSettings aria-hidden="true" />
+              <span>Settings</span>
+              <FiChevronRight className="more-list__chevron" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="more-list__item"
+              onClick={() => {
+                setMoreOpen(false);
+                setManualOpen(true);
+              }}
+            >
+              <FiBookOpen aria-hidden="true" />
+              <span>User manual</span>
+              <FiChevronRight className="more-list__chevron" aria-hidden="true" />
+            </button>
+          </div>
+        </BottomSheet>
+      )}
+
+      {isMobile && (
+        <BottomSheet open={composerOpen} title="New transaction" onClose={() => setComposerOpen(false)}>
+          <div className="composer-sheet">
+            <QuickAdd autoFocus onCreated={() => setComposerOpen(false)} />
+            <p className="hint">
+              Type an amount, payee and optional date, category, tag or account tokens. Submit to save.
+            </p>
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                setComposerOpen(false);
+                setDetail({ transactionId: null });
+              }}
+            >
+              Open full form
+            </button>
+          </div>
+        </BottomSheet>
       )}
 
       {isMobile && detailOpen && (

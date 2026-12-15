@@ -278,10 +278,6 @@ export function Sidebar({
       </div>
 
       <div className="rail__footer">
-        <button type="button" className="rail__item" onClick={onOpenManual}>
-          <FiBookOpen aria-hidden="true" />
-          <span>User manual</span>
-        </button>
         <button
           type="button"
           className={`rail__item${selection.view === 'settings' ? ' rail__item--active' : ''}`}
@@ -290,6 +286,10 @@ export function Sidebar({
         >
           <FiSettings aria-hidden="true" />
           <span>Settings</span>
+        </button>
+        <button type="button" className="rail__item" onClick={onOpenManual}>
+          <FiBookOpen aria-hidden="true" />
+          <span>User manual</span>
         </button>
       </div>
     </nav>

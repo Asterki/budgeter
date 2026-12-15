@@ -38,7 +38,9 @@ export function BottomSheet({
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ startY: number; startTime: number; height: number } | null>(null);
 
-  useModalEscape(open, onClose);
+  useModalEscape(open, () => {
+    if (!closeDisabled) onClose();
+  });
   useFocusTrap(open, sheetRef, initialFocusRef);
 
   useEffect(() => {

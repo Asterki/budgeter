@@ -41,7 +41,9 @@ export function Dialog({
   const titleId = useId();
   const isMobile = useIsMobile();
   const modalRef = useRef<HTMLDivElement>(null);
-  useModalEscape(!inline && !isMobile, onClose);
+  useModalEscape(!inline && !isMobile, () => {
+    if (!closeDisabled) onClose();
+  });
   useFocusTrap(!inline && !isMobile, modalRef, initialFocusRef);
 
   useEffect(() => {
@@ -137,9 +139,18 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   onClose: () => void;
   busy?: boolean;
+  danger?: boolean;
 }
 
-export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose, busy = false }: ConfirmDialogProps) {
+export function ConfirmDialog({
+  title,
+  message,
+  confirmLabel,
+  onConfirm,
+  onClose,
+  busy = false,
+  danger = true,
+}: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   return (
     <Dialog
@@ -156,7 +167,7 @@ export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose
           </button>
           <button
             type="button"
-            className="button button--danger"
+            className={`button ${danger ? 'button--danger' : 'button--primary'}`}
             onClick={onConfirm}
             disabled={busy}
             aria-busy={busy || undefined}

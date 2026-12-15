@@ -313,6 +313,7 @@ export function QuickAdd({
           onBlur={() => setSuggestionsOpen(false)}
           placeholder="coffee 4.50 @Starbucks #Food"
           aria-label="Add a transaction in plain language"
+          role="combobox"
           aria-autocomplete="list"
           aria-controls={listId}
           aria-expanded={suggestionsOpen && suggestions.length > 0}
@@ -327,6 +328,27 @@ export function QuickAdd({
           Add
           <kbd>↵</kbd>
         </button>
+        {suggestionsOpen && suggestions.length > 0 && activeToken && (
+          <ul className="suggestions" id={listId} role="listbox" ref={listRef}>
+            {suggestions.map((suggestion, index) => (
+              <li key={`${suggestion.kind}:${suggestion.value}:${suggestion.detail ?? ''}`} role="presentation">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={index === highlight}
+                  className={`suggestion${index === highlight ? ' suggestion--active' : ''}`}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    accept(suggestion);
+                  }}
+                >
+                  <span>{suggestion.label}</span>
+                  {suggestion.detail && <small>{suggestion.detail}</small>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {parsed.type !== 'transfer' && (
@@ -354,30 +376,6 @@ export function QuickAdd({
             </div>
           )}
         </div>
-      )}
-
-      {suggestionsOpen && suggestions.length > 0 && activeToken && (
-        <ul className="suggestions" id={listId} role="listbox" ref={listRef}>
-          {suggestions.map((suggestion, index) => (
-            <li
-              key={`${suggestion.kind}:${suggestion.value}:${suggestion.detail ?? ''}`}
-              role="option"
-              aria-selected={index === highlight}
-            >
-              <button
-                type="button"
-                className={`suggestion${index === highlight ? ' suggestion--active' : ''}`}
-                onMouseDown={(event) => {
-                  event.preventDefault();
-                  accept(suggestion);
-                }}
-              >
-                <span>{suggestion.label}</span>
-                {suggestion.detail && <small>{suggestion.detail}</small>}
-              </button>
-            </li>
-          ))}
-        </ul>
       )}
 
       {value.trim() && (
