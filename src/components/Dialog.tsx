@@ -6,11 +6,12 @@
  * place destructive actions get confirmed.
  */
 
-import { useEffect, useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { FiX } from 'react-icons/fi';
 
 import { useIsMobile } from './AppShell';
 import { BottomSheet } from './BottomSheet';
+import { useFocusTrap, useModalEscape } from './modal';
 
 interface DialogProps {
   title: string;
@@ -20,19 +21,36 @@ interface DialogProps {
   footer?: ReactNode;
   /** Render in place, as a side panel, instead of as a modal. */
   inline?: boolean;
+  /** Wider dialog for long content such as the user manual. */
+  wide?: boolean;
+  closeDisabled?: boolean;
+  initialFocusRef?: RefObject<HTMLElement>;
 }
 
-export function Dialog({ title, description, onClose, children, footer, inline }: DialogProps) {
+export function Dialog({
+  title,
+  description,
+  onClose,
+  children,
+  footer,
+  inline,
+  wide,
+  closeDisabled = false,
+  initialFocusRef,
+}: DialogProps) {
   const titleId = useId();
   const isMobile = useIsMobile();
+  const modalRef = useRef<HTMLDivElement>(null);
+  useModalEscape(!inline && !isMobile, onClose);
+  useFocusTrap(!inline && !isMobile, modalRef, initialFocusRef);
 
   useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+    if (!closeDisabled || inline || isMobile) return;
+    const node = modalRef.current;
+    if (!node) return;
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || !node.contains(active) || active.matches(':disabled')) node.focus();
+  }, [closeDisabled, inline, isMobile]);
 
   const body = (
     <>
@@ -60,18 +78,34 @@ export function Dialog({ title, description, onClose, children, footer, inline }
 
   if (isMobile) {
     return (
-      <BottomSheet open title={title} onClose={onClose} footer={footer}>
+      <BottomSheet
+        open
+        title={title}
+        onClose={onClose}
+        footer={footer}
+        closeDisabled={closeDisabled}
+        initialFocusRef={initialFocusRef}
+      >
         {body}
       </BottomSheet>
     );
   }
 
   return (
-    <div className="modal-backdrop" role="presentation" onClick={onClose}>
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onClick={() => {
+        if (!closeDisabled) onClose();
+      }}
+    >
       <div
-        className="modal modal--dialog"
+        ref={modalRef}
+        tabIndex={-1}
+        className={`modal modal--dialog${wide ? ' modal--wide' : ''}`}
         role="dialog"
         aria-modal="true"
+        aria-busy={closeDisabled || undefined}
         aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
       >
@@ -79,7 +113,13 @@ export function Dialog({ title, description, onClose, children, footer, inline }
           <span className="modal__title" id={titleId}>
             {title}
           </span>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close dialog">
+          <button
+            type="button"
+            className="icon-button"
+            onClick={onClose}
+            disabled={closeDisabled}
+            aria-label="Close dialog"
+          >
             <FiX aria-hidden="true" />
           </button>
         </header>
@@ -96,20 +136,32 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   onConfirm: () => void;
   onClose: () => void;
+  busy?: boolean;
 }
 
-export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, message, confirmLabel, onConfirm, onClose, busy = false }: ConfirmDialogProps) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
   return (
     <Dialog
       title={title}
-      onClose={onClose}
+      closeDisabled={busy}
+      initialFocusRef={cancelRef}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
       footer={
         <>
-          <button type="button" className="button" onClick={onClose}>
+          <button ref={cancelRef} type="button" className="button" onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          <button type="button" className="button button--danger" onClick={onConfirm}>
-            {confirmLabel}
+          <button
+            type="button"
+            className="button button--danger"
+            onClick={onConfirm}
+            disabled={busy}
+            aria-busy={busy || undefined}
+          >
+            {busy ? 'Working…' : confirmLabel}
           </button>
         </>
       }

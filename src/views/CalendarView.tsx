@@ -28,6 +28,7 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export function CalendarView({ onOpenTransaction }: CalendarViewProps) {
   const { accounts, categories, payees, transactions, recurring, settings } = useBudget();
+  const hidden = settings.hideBalances;
   const today = todayISO();
   const [cursor, setCursor] = useState(() => startOfMonth(today));
   const [selected, setSelected] = useState(today);
@@ -128,14 +129,14 @@ export function CalendarView({ onOpenTransaction }: CalendarViewProps) {
           <p className="calendar__summary">
             {monthLabel(cursor)} · in{' '}
             <span className="amount--in">
-              {formatMoney(monthSummary.income, settings.currency, settings.locale)}
+              {formatMoney(monthSummary.income, settings.currency, settings.locale, hidden)}
             </span>{' '}
             · out{' '}
             <span className="amount--out">
-              {formatMoney(monthSummary.expense, settings.currency, settings.locale)}
+              {formatMoney(monthSummary.expense, settings.currency, settings.locale, hidden)}
             </span>{' '}
             · net{' '}
-            <strong>{formatMoney(monthNet, settings.currency, settings.locale)}</strong>
+            <strong>{formatMoney(monthNet, settings.currency, settings.locale, hidden)}</strong>
           </p>
         </div>
         <div className="calendar__nav">
@@ -203,7 +204,7 @@ export function CalendarView({ onOpenTransaction }: CalendarViewProps) {
                   <span className="calendar__day">{Number(date.slice(8, 10))}</span>
                   {net !== 0 && (
                     <span className={`calendar__net ${net > 0 ? 'amount--in' : 'amount--out'}`}>
-                      {formatMoney(net, settings.currency, settings.locale)}
+                      {formatMoney(net, settings.currency, settings.locale, hidden)}
                     </span>
                   )}
                   <span className="calendar__dots" aria-hidden="true">
@@ -231,7 +232,7 @@ export function CalendarView({ onOpenTransaction }: CalendarViewProps) {
             <p className="calendar__day-sub">{formatDate(selected)}</p>
           </div>
           <span className={`calendar__day-total ${selectedNet > 0 ? 'amount--in' : selectedNet < 0 ? 'amount--out' : ''}`}>
-            {formatMoney(selectedNet, settings.currency, settings.locale)}
+            {formatMoney(selectedNet, settings.currency, settings.locale, hidden)}
           </span>
         </header>
 
@@ -255,6 +256,7 @@ export function CalendarView({ onOpenTransaction }: CalendarViewProps) {
                 }
                 currency={settings.currency}
                 locale={settings.locale}
+                masked={hidden}
                 showAccount
                 onOpen={() => onOpenTransaction(transaction)}
               />
@@ -283,7 +285,7 @@ export function CalendarView({ onOpenTransaction }: CalendarViewProps) {
                     <span
                       className={`tx-row__amount ${rule.amount > 0 ? 'tx-row__amount--in' : 'tx-row__amount--out'}`}
                     >
-                      {formatMoney(rule.amount, settings.currency, settings.locale)}
+                      {formatMoney(rule.amount, settings.currency, settings.locale, hidden)}
                     </span>
                   </span>
                 </div>

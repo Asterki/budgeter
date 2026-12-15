@@ -1,15 +1,15 @@
 /** Mobile overflow destination: everything that is not a primary tab. */
 
-import { FiChevronRight, FiSettings } from 'react-icons/fi';
+import { FiBookOpen, FiChevronRight, FiSettings } from 'react-icons/fi';
 
 import { MORE_VIEWS, type ViewKey } from '../state/navigation';
 
 interface MoreViewProps {
-  active: ViewKey;
   onSelect: (view: ViewKey) => void;
+  onOpenManual: () => void;
 }
 
-export function MoreView({ active, onSelect }: MoreViewProps) {
+export function MoreView({ onSelect, onOpenManual }: MoreViewProps) {
   return (
     <section className="view">
       <header className="view__header">
@@ -26,7 +26,7 @@ export function MoreView({ active, onSelect }: MoreViewProps) {
             <button
               key={item.view}
               type="button"
-              className={`more-list__item${active === item.view ? ' more-list__item--active' : ''}`}
+              className="more-list__item"
               onClick={() => onSelect(item.view)}
             >
               <Icon aria-hidden="true" />
@@ -37,11 +37,16 @@ export function MoreView({ active, onSelect }: MoreViewProps) {
         })}
         <button
           type="button"
-          className={`more-list__item${active === 'settings' ? ' more-list__item--active' : ''}`}
+          className="more-list__item"
           onClick={() => onSelect('settings')}
         >
           <FiSettings aria-hidden="true" />
           <span>Settings</span>
+          <FiChevronRight className="more-list__chevron" aria-hidden="true" />
+        </button>
+        <button type="button" className="more-list__item" onClick={onOpenManual}>
+          <FiBookOpen aria-hidden="true" />
+          <span>User manual</span>
           <FiChevronRight className="more-list__chevron" aria-hidden="true" />
         </button>
       </div>

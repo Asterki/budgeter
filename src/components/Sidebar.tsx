@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import {
+  FiBookOpen,
   FiChevronRight,
   FiCreditCard,
   FiPlus,
@@ -26,9 +27,16 @@ interface SidebarProps {
   onSelect: (selection: NavSelection) => void;
   onAddAccount: () => void;
   onEditAccount: (account: Account) => void;
+  onOpenManual: () => void;
 }
 
-export function Sidebar({ selection, onSelect, onAddAccount, onEditAccount }: SidebarProps) {
+export function Sidebar({
+  selection,
+  onSelect,
+  onAddAccount,
+  onEditAccount,
+  onOpenManual,
+}: SidebarProps) {
   const { accounts, categories, categoryGroups, payees, transactions, settings } = useBudget();
   const [payeeQuery, setPayeeQuery] = useState('');
 
@@ -106,6 +114,7 @@ export function Sidebar({ selection, onSelect, onAddAccount, onEditAccount }: Si
               key={item.label}
               type="button"
               className={`rail__item${isActive(scope) ? ' rail__item--active' : ''}`}
+              aria-current={isActive(scope) ? 'page' : undefined}
               onClick={() => selectScope(scope)}
             >
               <Icon aria-hidden="true" />
@@ -128,6 +137,7 @@ export function Sidebar({ selection, onSelect, onAddAccount, onEditAccount }: Si
                 className={`rail__item${
                   selection.view === item.view ? ' rail__item--active' : ''
                 }`}
+                aria-current={selection.view === item.view ? 'page' : undefined}
                 onClick={() => onSelect({ ...selection, view: item.view })}
               >
                 <Icon aria-hidden="true" />
@@ -149,6 +159,7 @@ export function Sidebar({ selection, onSelect, onAddAccount, onEditAccount }: Si
             className={`rail__item${
               selection.view === 'accounts' ? ' rail__item--active' : ''
             }`}
+            aria-current={selection.view === 'accounts' ? 'page' : undefined}
             onClick={() => onSelect({ view: 'accounts', scope: selection.scope })}
           >
             <FiCreditCard aria-hidden="true" />
@@ -161,6 +172,9 @@ export function Sidebar({ selection, onSelect, onAddAccount, onEditAccount }: Si
                 className={`rail__item rail__item--account${
                   isActive({ kind: 'account', accountId: account.id }) ? ' rail__item--active' : ''
                 }`}
+                aria-current={
+                  isActive({ kind: 'account', accountId: account.id }) ? 'page' : undefined
+                }
                 onClick={() => selectScope({ kind: 'account', accountId: account.id })}
               >
                 <span className="dot" style={{ background: account.color }} aria-hidden="true" />
@@ -198,6 +212,9 @@ export function Sidebar({ selection, onSelect, onAddAccount, onEditAccount }: Si
                   key={account.id}
                   type="button"
                   className="rail__item rail__item--muted"
+                  aria-current={
+                    isActive({ kind: 'account', accountId: account.id }) ? 'page' : undefined
+                  }
                   onClick={() => selectScope({ kind: 'account', accountId: account.id })}
                 >
                   <span className="rail__name">{account.name}</span>
@@ -217,6 +234,7 @@ export function Sidebar({ selection, onSelect, onAddAccount, onEditAccount }: Si
               className={`rail__item rail__item--stacked${
                 isActive({ kind: 'group', groupId: group.id }) ? ' rail__item--active' : ''
               }`}
+              aria-current={isActive({ kind: 'group', groupId: group.id }) ? 'page' : undefined}
               onClick={() => selectScope({ kind: 'group', groupId: group.id })}
             >
               <span>{group.name}</span>
@@ -244,6 +262,7 @@ export function Sidebar({ selection, onSelect, onAddAccount, onEditAccount }: Si
                 className={`rail__item${
                   isActive({ kind: 'payee', payeeId: payee.id }) ? ' rail__item--active' : ''
                 }`}
+                aria-current={isActive({ kind: 'payee', payeeId: payee.id }) ? 'page' : undefined}
                 onClick={() => selectScope({ kind: 'payee', payeeId: payee.id })}
               >
                 <span className="rail__name">{payee.name}</span>
@@ -259,9 +278,14 @@ export function Sidebar({ selection, onSelect, onAddAccount, onEditAccount }: Si
       </div>
 
       <div className="rail__footer">
+        <button type="button" className="rail__item" onClick={onOpenManual}>
+          <FiBookOpen aria-hidden="true" />
+          <span>User manual</span>
+        </button>
         <button
           type="button"
           className={`rail__item${selection.view === 'settings' ? ' rail__item--active' : ''}`}
+          aria-current={selection.view === 'settings' ? 'page' : undefined}
           onClick={() => onSelect({ ...selection, view: 'settings' as ViewKey })}
         >
           <FiSettings aria-hidden="true" />

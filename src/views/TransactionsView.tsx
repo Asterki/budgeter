@@ -128,8 +128,9 @@ export function TransactionsView({
         payeeNames,
         settings.currency,
         settings.locale,
+        settings.hideBalances,
       ),
-    [scoped, filters, payeeNames, settings.currency, settings.locale],
+    [scoped, filters, payeeNames, settings.currency, settings.locale, settings.hideBalances],
   );
 
   const days = useMemo(() => groupByDate(filtered, filters.sort), [filtered, filters.sort]);
@@ -332,6 +333,7 @@ export function TransactionsView({
         categories={categories}
         tags={availableTags}
         showAccountFilter={selection.scope.kind !== 'account'}
+        hideBalances={settings.hideBalances}
         searchRef={searchRef}
       />
 

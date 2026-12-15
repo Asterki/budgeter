@@ -21,3 +21,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm smoke
       - run: pnpm build
+      - run: pnpm --dir server install --frozen-lockfile
+      - run: pnpm --dir server typecheck
+      - run: pnpm --dir server build
+      - run: pnpm --dir server smoke

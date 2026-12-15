@@ -89,7 +89,8 @@ export function ReportsView() {
     [transactions, categories, range],
   );
 
-  const money = (cents: number) => formatMoney(cents, settings.currency, settings.locale);
+  const hidden = settings.hideBalances;
+  const money = (cents: number) => formatMoney(cents, settings.currency, settings.locale, hidden);
   const percent = (ratio: number) => {
     try {
       return new Intl.NumberFormat(settings.locale, {
@@ -509,7 +510,12 @@ export function ReportsView() {
           {worth.length === 0 ? (
             <p className="chart-empty">No accounts yet.</p>
           ) : (
-            <NetWorthChart points={worth} currency={settings.currency} locale={settings.locale} />
+            <NetWorthChart
+              points={worth}
+              currency={settings.currency}
+              locale={settings.locale}
+              masked={hidden}
+            />
           )}
           {worth.length > 0 && (
             <details className="chart-table">
@@ -606,9 +612,10 @@ interface NetWorthChartProps {
   points: { key: string; label: string; value: number }[];
   currency: string;
   locale: string;
+  masked: boolean;
 }
 
-function NetWorthChart({ points, currency, locale }: NetWorthChartProps) {
+function NetWorthChart({ points, currency, locale, masked }: NetWorthChartProps) {
   const values = points.map((point) => point.value);
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -627,7 +634,7 @@ function NetWorthChart({ points, currency, locale }: NetWorthChartProps) {
       className="chart"
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       role="img"
-      aria-label={`Net worth from ${formatMoney(points[0].value, currency, locale)} to ${formatMoney(points[points.length - 1].value, currency, locale)}.`}
+      aria-label={`Net worth from ${formatMoney(points[0].value, currency, locale, masked)} to ${formatMoney(points[points.length - 1].value, currency, locale, masked)}.`}
     >
       <title>Net worth over time</title>
       {[0, 1, 2, 3].map((step) => {
@@ -637,7 +644,7 @@ function NetWorthChart({ points, currency, locale }: NetWorthChartProps) {
           <g key={step}>
             <line x1={PAD.left} x2={WIDTH - PAD.right} y1={tickY} y2={tickY} className="chart__grid" />
             <text x={PAD.left - 8} y={tickY + 4} textAnchor="end" className="chart__axis">
-              {formatMoney(Math.round(value), currency, locale)}
+              {formatMoney(Math.round(value), currency, locale, masked)}
             </text>
           </g>
         );

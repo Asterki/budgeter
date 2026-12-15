@@ -21,6 +21,8 @@ export function ForecastView() {
   const { accounts, transactions, recurring, settings } = useBudget();
   const today = todayISO();
   const [days, setDays] = useState(DEFAULT_FORECAST_DAYS);
+  const hidden = settings.hideBalances;
+  const money = (cents: number) => formatMoney(cents, settings.currency, settings.locale, hidden);
 
   const forecasts = useMemo(
     () => forecastAccounts(accounts, transactions, recurring, today, days),
@@ -74,8 +76,8 @@ export function ForecastView() {
         <div>
           <h1 className="forecast__title">Forecast</h1>
           <p className="forecast__summary">
-            {formatMoney(startTotal, settings.currency, settings.locale)} today →{' '}
-            <strong>{formatMoney(endTotal, settings.currency, settings.locale)}</strong> in {days} days
+            {money(startTotal)} today →{' '}
+            <strong>{money(endTotal)}</strong> in {days} days
           </p>
         </div>
         <div className="segmented" role="group" aria-label="Forecast horizon">
@@ -120,7 +122,7 @@ export function ForecastView() {
         <div className="chart-card__head">
           <h2>Projected net worth</h2>
           <p>
-            Lowest point {formatMoney(lowest.balance, settings.currency, settings.locale)} on{' '}
+            Lowest point {money(lowest.balance)} on{' '}
             {formatDate(lowest.date)}
           </p>
         </div>
@@ -128,13 +130,13 @@ export function ForecastView() {
           className="chart"
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           role="img"
-          aria-label={`Projected net worth for the next ${days} days, from ${formatMoney(startTotal, settings.currency, settings.locale)} to ${formatMoney(endTotal, settings.currency, settings.locale)}.`}
+          aria-label={`Projected net worth for the next ${days} days, from ${money(startTotal)} to ${money(endTotal)}.`}
         >
           <title>Projected net worth</title>
           <desc>
-            A line from {formatMoney(startTotal, settings.currency, settings.locale)} today to{' '}
-            {formatMoney(endTotal, settings.currency, settings.locale)} in {days} days. The lowest
-            projected point is {formatMoney(lowest.balance, settings.currency, settings.locale)} on{' '}
+            A line from {money(startTotal)} today to{' '}
+            {money(endTotal)} in {days} days. The lowest
+            projected point is {money(lowest.balance)} on{' '}
             {formatDate(lowest.date)}.
           </desc>
           {ticks.map((tick, index) => (
@@ -147,7 +149,7 @@ export function ForecastView() {
                 className="chart__grid"
               />
               <text x={PAD.left - 8} y={y(tick) + 4} textAnchor="end" className="chart__axis">
-                {formatMoney(Math.round(tick), settings.currency, settings.locale)}
+                {money(Math.round(tick))}
               </text>
             </g>
           ))}
@@ -196,8 +198,8 @@ export function ForecastView() {
                 .map((point) => (
                   <tr key={point.date}>
                     <td>{formatDate(point.date)}</td>
-                    <td>{formatMoney(point.balance, settings.currency, settings.locale)}</td>
-                    <td>{formatMoney(point.change, settings.currency, settings.locale)}</td>
+                    <td>{money(point.balance)}</td>
+                    <td>{money(point.change)}</td>
                   </tr>
                 ))}
             </tbody>
@@ -215,22 +217,22 @@ export function ForecastView() {
                 className={`forecast-card__delta ${forecast.end >= forecast.start ? 'amount--in' : 'amount--out'}`}
               >
                 {forecast.end >= forecast.start ? <FiTrendingUp aria-hidden="true" /> : <FiTrendingDown aria-hidden="true" />}
-                {formatMoney(forecast.end - forecast.start, settings.currency, settings.locale)}
+                {money(forecast.end - forecast.start)}
               </span>
             </header>
             <dl className="forecast-card__stats">
               <div>
                 <dt>Today</dt>
-                <dd>{formatMoney(forecast.start, settings.currency, settings.locale)}</dd>
+                <dd>{money(forecast.start)}</dd>
               </div>
               <div>
                 <dt>In {days} days</dt>
-                <dd>{formatMoney(forecast.end, settings.currency, settings.locale)}</dd>
+                <dd>{money(forecast.end)}</dd>
               </div>
               <div>
                 <dt>Low point</dt>
                 <dd>
-                  {formatMoney(forecast.low, settings.currency, settings.locale)}
+                  {money(forecast.low)}
                   <small> {formatDateShort(forecast.lowDate)}</small>
                 </dd>
               </div>

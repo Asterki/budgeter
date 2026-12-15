@@ -37,6 +37,7 @@ export interface ParseContext {
   defaultAccountId?: string | null;
   currency: string;
   locale: string;
+  hideBalances?: boolean;
   /** Injectable clock, `YYYY-MM-DD`. Defaults to today. */
   today?: string;
 }
@@ -740,9 +741,15 @@ export function parseTransactionInput(input: string, context: ParseContext): Par
 
   if (amount !== null) {
     const signed = type === 'income' ? amount : -amount;
+    const formatted = formatMoney(
+      Math.abs(signed),
+      context.currency,
+      context.locale,
+      context.hideBalances,
+    );
     tokens.unshift({
       kind: 'amount',
-      label: `${signed < 0 ? '−' : '+'}${formatMoney(Math.abs(signed), context.currency, context.locale)}`,
+      label: context.hideBalances ? formatted : `${signed < 0 ? '−' : '+'}${formatted}`,
       raw: rawAmount ?? '',
       status: 'known',
     });

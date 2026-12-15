@@ -271,7 +271,7 @@ export function CsvImportDialog({ onClose }: { onClose: () => void }) {
                           'Uncategorized'}
                       </td>
                       <td className="num">
-                        {formatMoney(row.amount, settings.currency, settings.locale)}
+                        {formatMoney(row.amount, settings.currency, settings.locale, settings.hideBalances)}
                       </td>
                       <td>
                         {row.duplicate ? (

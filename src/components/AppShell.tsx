@@ -23,10 +23,15 @@ export function AppShell({ topbar, rail, panel, tabbar, fab, children }: AppShel
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <header className="topbar">{topbar}</header>
       <div className="app__body">
         {!isMobile && rail}
-        <main className="workspace">{children}</main>
+        <main className="workspace" id="main" tabIndex={-1}>
+          {children}
+        </main>
         {!isMobile && panel}
       </div>
       {isMobile && tabbar}

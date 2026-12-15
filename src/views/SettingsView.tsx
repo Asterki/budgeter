@@ -1,7 +1,7 @@
 /** Settings: appearance, accounts, categories, portability and About. */
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { FiDownload, FiEdit2, FiPlus, FiTrash2, FiUpload } from 'react-icons/fi';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { FiBookOpen, FiDownload, FiEdit2, FiPlus, FiTrash2, FiUpload } from 'react-icons/fi';
 
 import { AccountDialog } from '../components/AccountDialog';
 import { CategoryDialog } from '../components/CategoryDialog';
@@ -18,9 +18,13 @@ import { connectSync, disconnectSync, getSyncInfo, getSyncStatus, repairFromSnap
 import { NewSyncSpaceError, type SyncInfo, type SyncStatus } from '../sync/types';
 import type { Account, Category, CategoryGroup, RecurringRule } from '../domain/types';
 
-type Notice = { tone: 'ok' | 'warn' | 'error'; text: string } | null;
+type Notice = { tone: 'ok' | 'warn' | 'error'; text: string; where?: 'page' | 'sync' | 'data' } | null;
 
-export function SettingsView() {
+interface SettingsViewProps {
+  onOpenManual: () => void;
+}
+
+export function SettingsView({ onOpenManual }: SettingsViewProps) {
   const {
     accounts,
     categories,
@@ -55,7 +59,10 @@ export function SettingsView() {
   const [groupName, setGroupName] = useState('');
   const [groupToDelete, setGroupToDelete] = useState<CategoryGroup | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
   const [csvOpen, setCsvOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [disconnectOpen, setDisconnectOpen] = useState(false);
   const [rulePattern, setRulePattern] = useState('');
   const [ruleCategory, setRuleCategory] = useState('');
   const [notice, setNotice] = useState<Notice>(null);
@@ -64,6 +71,7 @@ export function SettingsView() {
   const [relayUrl, setRelayUrl] = useState(import.meta.env.VITE_SYNC_URL ?? '');
   const [passphrase, setPassphrase] = useState('');
   const [syncBusy, setSyncBusy] = useState(false);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     const unsubscribe = subscribeSync(setSyncStatus);
@@ -71,13 +79,34 @@ export function SettingsView() {
     return unsubscribe;
   }, []);
 
-  async function handleConnect(create: boolean) {
-    if (!relayUrl.trim()) {
-      setNotice({ tone: 'error', text: 'Enter the relay URL first.' });
+  useEffect(() => {
+    if (!notice || (notice.where && notice.where !== 'page')) return;
+    noticeRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [notice]);
+
+  function syncInputError(): string | null {
+    const url = relayUrl.trim();
+    if (!url) return 'Enter the relay URL first.';
+    if (!/^https?:\/\//i.test(url)) {
+      return 'Enter the full relay URL, starting with http:// or https://.';
+    }
+    if (passphrase.trim().length < 8) return 'Use a passphrase of at least 8 characters.';
+    return null;
+  }
+
+  function openCreateDialog() {
+    const error = syncInputError();
+    if (error) {
+      setNotice({ tone: 'error', text: error, where: 'sync' });
       return;
     }
-    if (passphrase.trim().length < 8) {
-      setNotice({ tone: 'error', text: 'Use a passphrase of at least 8 characters.' });
+    setCreateOpen(true);
+  }
+
+  async function handleConnect(create: boolean) {
+    const error = syncInputError();
+    if (error) {
+      setNotice({ tone: 'error', text: error, where: 'sync' });
       return;
     }
 
@@ -89,6 +118,7 @@ export function SettingsView() {
       setNotice({
         tone: 'ok',
         text: result.created ? 'Created a new sync space.' : 'Connected to the sync space.',
+        where: 'sync',
       });
     } catch (error) {
       setNotice({
@@ -99,6 +129,7 @@ export function SettingsView() {
             : error instanceof Error
               ? error.message
               : 'Could not connect to the relay.',
+        where: 'sync',
       });
     } finally {
       setSyncBusy(false);
@@ -110,9 +141,42 @@ export function SettingsView() {
     try {
       await disconnectSync();
       setSyncInfo(null);
-      setNotice({ tone: 'warn', text: 'Sync disconnected. Local data is unchanged.' });
+      setNotice({ tone: 'warn', text: 'Sync disconnected. Local data is unchanged.', where: 'sync' });
+    } catch (error) {
+      setNotice({
+        tone: 'error',
+        text: error instanceof Error ? error.message : 'Could not disconnect sync.',
+        where: 'sync',
+      });
     } finally {
       setSyncBusy(false);
+      setDisconnectOpen(false);
+    }
+  }
+
+  async function handleCreateSpace() {
+    try {
+      await handleConnect(true);
+    } finally {
+      setCreateOpen(false);
+    }
+  }
+
+  async function handleReset() {
+    setResetBusy(true);
+    try {
+      await resetEverything();
+      setSyncInfo(null);
+      setNotice({ tone: 'warn', text: 'All local data was cleared and sync was disconnected.', where: 'data' });
+    } catch (error) {
+      setNotice({
+        tone: 'error',
+        text: error instanceof Error ? error.message : 'Could not reset the app.',
+        where: 'data',
+      });
+    } finally {
+      setResetBusy(false);
+      setResetOpen(false);
     }
   }
 
@@ -136,11 +200,13 @@ export function SettingsView() {
         text: repaired
           ? `Repaired ${repaired} record(s) from the relay.`
           : 'Nothing to repair — local data already matched the relay.',
+        where: 'sync',
       });
     } catch (error) {
       setNotice({
         tone: 'warn',
         text: error instanceof Error ? error.message : 'Repair failed.',
+        where: 'sync',
       });
     } finally {
       setSyncBusy(false);
@@ -163,7 +229,7 @@ export function SettingsView() {
     anchor.download = `budget-backup-${todayISO()}.json`;
     anchor.click();
     URL.revokeObjectURL(url);
-    setNotice({ tone: 'ok', text: `Exported ${backup.transactions.length} transactions.` });
+    setNotice({ tone: 'ok', text: `Exported ${backup.transactions.length} transactions.`, where: 'data' });
   }
 
   async function handleImport(event: ChangeEvent<HTMLInputElement>) {
@@ -173,11 +239,12 @@ export function SettingsView() {
     try {
       const parsed: unknown = JSON.parse(await file.text());
       await restoreBackup(parsed as Parameters<typeof restoreBackup>[0]);
-      setNotice({ tone: 'ok', text: 'Backup restored.' });
+      setNotice({ tone: 'ok', text: 'Backup restored.', where: 'data' });
     } catch (error) {
       setNotice({
         tone: 'error',
         text: error instanceof Error ? error.message : 'Could not restore that file.',
+        where: 'data',
       });
     }
   }
@@ -200,8 +267,13 @@ export function SettingsView() {
         </p>
       </header>
 
-      {notice && (
-        <p className={`notice notice--${notice.tone}`} role="status">
+      {notice && (!notice.where || notice.where === 'page') && (
+        <p
+          ref={noticeRef}
+          className={`notice notice--${notice.tone}`}
+          role="status"
+          aria-live="polite"
+        >
           {notice.text}
         </p>
       )}
@@ -289,7 +361,7 @@ export function SettingsView() {
               <span className="settings-row__label">Theme</span>
               <span className="settings-row__hint">Dark or light GitHub Primer surfaces.</span>
             </div>
-            <div className="segmented">
+            <div className="segmented" role="group" aria-label="Theme">
               {(['light', 'dark'] as const).map((theme) => (
                 <button
                   key={theme}
@@ -323,7 +395,7 @@ export function SettingsView() {
           <div className="settings-row">
             <div>
               <span className="settings-row__label">Locale</span>
-              <span className="settings-row__hint">BCP 47 locale for numbers and dates.</span>
+              <span className="settings-row__hint">BCP 47 locale for numbers, currency and percentages. Dates keep English labels.</span>
             </div>
             <input
               className="input input--short"
@@ -337,7 +409,7 @@ export function SettingsView() {
             <div>
               <span className="settings-row__label">Hide balances</span>
               <span className="settings-row__hint">
-                Masks amounts in the header, ledger and account lists.
+                Masks displayed balances, amounts and budget limits across the app. Edit dialogs may show an item’s existing amount while editing; percentages, chart geometry and bars remain visible.
               </span>
             </div>
             <label className="check-row check-row--inline">
@@ -536,7 +608,7 @@ export function SettingsView() {
                       </span>
                     </span>
                     <span className="settings-list__value">
-                      {formatMoney(rule.amount, settings.currency, settings.locale)}
+                      {formatMoney(rule.amount, settings.currency, settings.locale, settings.hideBalances)}
                     </span>
                     <span className="recurring-row__actions">
                       <button
@@ -670,7 +742,7 @@ export function SettingsView() {
                   type="button"
                   className="button button--danger"
                   disabled={syncBusy}
-                  onClick={() => void handleDisconnect()}
+                  onClick={() => setDisconnectOpen(true)}
                 >
                   Disconnect
                 </button>
@@ -716,17 +788,22 @@ export function SettingsView() {
                   type="button"
                   className="button"
                   disabled={syncBusy}
-                  onClick={() => void handleConnect(true)}
+                  onClick={openCreateDialog}
                 >
                   Create space
                 </button>
               </div>
               {syncStatus.error && (
-                <p className="notice notice--error" role="status">
+                <p className="notice notice--error" role="status" aria-live="polite">
                   {syncStatus.error}
                 </p>
               )}
             </>
+          )}
+          {notice?.where === 'sync' && (
+            <p className={`notice notice--${notice.tone}`} role="status" aria-live="polite">
+              {notice.text}
+            </p>
           )}
         </div>
       </div>
@@ -844,6 +921,28 @@ export function SettingsView() {
           <p className="settings-row__hint">
             Importing replaces the current data. The app must be disconnected from sync first.
           </p>
+          {notice?.where === 'data' && (
+            <p className={`notice notice--${notice.tone}`} role="status" aria-live="polite">
+              {notice.text}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card__head">
+          <h2>User manual</h2>
+        </div>
+        <div className="card__body">
+          <p className="settings-row__hint">
+            Everything Budget can do, including shortcuts and sync behaviour.
+          </p>
+          <div className="button-row">
+            <button type="button" className="button" onClick={onOpenManual}>
+              <FiBookOpen aria-hidden="true" />
+              Open manual
+            </button>
+          </div>
         </div>
       </div>
 
@@ -896,14 +995,33 @@ export function SettingsView() {
       {resetOpen && (
         <ConfirmDialog
           title="Reset everything?"
-          message="Every account, transaction, category and setting on this device will be deleted. Export a backup first."
+          message="Deletes every account, transaction, category, recurring rule and setting on this device, then disconnects sync. The encrypted copy on the relay remains under the same passphrase. Export a backup first."
           confirmLabel="Reset app"
-          onConfirm={() => {
-            void resetEverything();
-            setResetOpen(false);
-            setNotice({ tone: 'warn', text: 'All local data was cleared.' });
-          }}
+          busy={resetBusy}
+          onConfirm={() => void handleReset()}
           onClose={() => setResetOpen(false)}
+        />
+      )}
+
+      {disconnectOpen && (
+        <ConfirmDialog
+          title="Disconnect sync?"
+          message="Local data stays on this device and stops syncing. The encrypted copy on the relay remains under the same passphrase."
+          confirmLabel="Disconnect"
+          busy={syncBusy}
+          onConfirm={() => void handleDisconnect()}
+          onClose={() => setDisconnectOpen(false)}
+        />
+      )}
+
+      {createOpen && (
+        <ConfirmDialog
+          title="Create sync space?"
+          message="Creates an encrypted space on the relay using this passphrase and uploads local data. If a space already exists for this passphrase, Budget joins it. The passphrase cannot be recovered."
+          confirmLabel="Create space"
+          busy={syncBusy}
+          onConfirm={() => void handleCreateSpace()}
+          onClose={() => setCreateOpen(false)}
         />
       )}
 

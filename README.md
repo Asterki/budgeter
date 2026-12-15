@@ -26,17 +26,17 @@ device, an optional self-hosted relay syncs encrypted changes in the background.
 
 | Area | What you get |
 | --- | --- |
-| Accounts | Add, rename, recolour, set an opening balance, change type, archive. Header shows net worth and each account balance. |
-| Ledger | Date-grouped list with daily totals, per-account running balance, and daily net totals |
+| Accounts | Add, rename, recolour, set an opening balance, change type and archive; the Accounts view shows each balance, credit limits and net worth. |
+| Transactions | Date-grouped list with daily totals, per-account running balance and daily net totals; loads 200 rows at a time with **Load more** |
 | Capture | Expense / income / transfer editor with keypad-friendly amount entry, payee autocomplete, category, date, tags, notes and cleared flag |
-| Search | Debounced search across payee, notes, tags and amount, plus date range, category, account, tag and cleared filters, and four sort orders |
+| Search | Live search across payee, notes, tags and — unless Hide balances is on — the formatted or plain amount, plus date range, category, account, tag and cleared filters, and four sort orders |
 | Navigation | All transactions, each account, each category group, uncategorized, and payee search |
 | Categories | Groups and expense/income categories with colours, archiving, and reassign-then-delete |
 | Transfers | Creates two linked rows atomically; deleting either side removes both |
 | Storage | IndexedDB, fully offline, versioned JSON export / import / reset |
-| CSV | Import with column mapping, date-format detection, duplicate skipping and payee-default categories; export the current filtered ledger |
+| CSV | Import with column mapping, date-format detection, duplicate skipping and payee-default categories; export the current filtered transactions |
 | Rules | Contains-text payee rules assign categories in quick add and CSV import |
-| Privacy | Hide-balances toggle masks amounts in the header, ledger and account lists |
+| Privacy | Hide-balances masks displayed balances, amounts and budget limits across the app (including rail and Accounts); edit dialogs may show an existing amount while editing. Ledger search ignores amounts while it is on; percentages, chart geometry and bars remain visible |
 | Sync | Optional end-to-end encrypted relay sync across devices (your own server), configured in Settings → Sync |
 | Progress | XP for logging and reconciling, quick-log combos, daily streaks, levels, 18 achievements, toasts with optional chime and haptics |
 | Month review | Closed months are evaluated on boot for under-budget, zero-based, budget-master and savings rewards; each month pays once |
@@ -45,7 +45,7 @@ device, an optional self-hosted relay syncs encrypted changes in the background.
 | Budgets | Monthly limits per category, grouped by envelope, inline editing, rollover, copy last month, 3-month average, progress and overspend states |
 | Scheduled | Recurring rules with pause/resume, skip next, edit and delete choices; due rows are generated on app open and when the tab becomes visible |
 | Upcoming | The next 30 days of scheduled rows appear dimmed under “Upcoming” without being written to the ledger |
-| Calendar | Month grid with per-day net spend, actual and planned dots, a day panel for transactions and date-scoped quick add |
+| Calendar | Month grid with per-day net totals, actual and planned dots, and a day panel listing that day's transactions and planned recurring items |
 | Forecast | Projected balance for the next 60 or 90 days from current balances and planned recurring items, with per-account lows and negative-day flags |
 | Reports | Month, quarter, year or custom ranges: category donut, spending bars, income vs expense, net worth line, top payees and category trends, each with an accessible table fallback |
 
@@ -75,10 +75,11 @@ pnpm dev           # http://localhost:5173
 | `pnpm build` | Typecheck, then produce `dist/` |
 | `pnpm preview` | Serve the production build |
 | `pnpm typecheck` | TypeScript only |
-| `pnpm smoke` | Money, parser, budget, recurring, report, forecast, CSV, rules and import assertions |
+| `pnpm smoke` | Pure-domain assertions for money, parser, budgets, recurring, reports, forecast, progress, CSV, rules, import and ledger search |
 
 The same checks run in CI (`.github/workflows/ci.yml`) on pushes to `main` and
-on pull requests: frozen install, typecheck, smoke and build.
+on pull requests: frozen install, typecheck, smoke and build for the app, then install,
+typecheck, build and smoke for the server.
 
 ### Large ledgers
 
@@ -202,6 +203,7 @@ budget/
 ├── src/
 │   ├── components/            UI building blocks (rail, rows, dialogs, editor…)
 │   ├── db/database.ts         IndexedDB persistence layer (v6 schema, outbox)
+│   ├── docs/UserManual.tsx    inline Markdown manual renderer
 │   ├── domain/                types, money, dates, ledger filters, budgets,
 │   │                          recurrence, reports, forecast, CSV, rules, parser
 │   ├── pwa/serviceWorker.ts   production service-worker registration
@@ -212,7 +214,7 @@ budget/
 │   ├── App.tsx                shell: layout, shortcuts, overlays
 │   ├── main.tsx               bootstrap + service-worker registration
 │   └── styles.css             GitHub Primer design tokens and components
-├── .github/workflows/ci.yml   typecheck, smoke and build on push/PR
+├── .github/workflows/ci.yml   typecheck, smoke, build and server checks on push/PR
 ├── vercel.json                static build, rewrites, headers
 └── USER_MANUAL.md             user manual
 ```

@@ -112,6 +112,7 @@ export function QuickAdd({
         defaultAccountId,
         currency: settings.currency,
         locale: settings.locale,
+        hideBalances: settings.hideBalances,
         today: defaultDate ?? todayISO(),
       }),
     [
@@ -123,6 +124,7 @@ export function QuickAdd({
       defaultDate,
       settings.currency,
       settings.locale,
+      settings.hideBalances,
     ],
   );
 
@@ -414,6 +416,7 @@ export function QuickAdd({
                 parsed.type === 'income' ? (parsed.amount ?? 0) : -(parsed.amount ?? 0),
                 settings.currency,
                 settings.locale,
+                settings.hideBalances,
               )}
               {parsed.isNewPayee || parsed.isNewCategory ? ' · new details will be created' : ''}
             </p>

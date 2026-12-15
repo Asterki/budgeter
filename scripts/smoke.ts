@@ -195,6 +195,14 @@ assert.equal(parse('rent 1,200.50').amount, 120_050);
 assert.equal(parse('rent 1.234,56', { locale: 'de-DE' }).amount, 123_456);
 assert.equal(parse('rent $1,234').amount, 123_400);
 
+// Masked amount tokens are a bare bullet label with no sign or amount.
+const maskedCoffee = parse('coffee 4.50 @Starbucks #Food', { hideBalances: true });
+const maskedAmountToken = maskedCoffee.tokens.find(
+  (token) => token.kind === 'amount' && token.raw === '4.50',
+);
+assert.equal(maskedAmountToken?.label, '••••');
+assert.ok(!maskedCoffee.tokens.map((token) => token.label).join(' ').includes('4.50'));
+
 // Amount validation.
 assert.ok(parse('coffee @Starbucks').errors.some((error) => error.code === 'amount-missing'));
 assert.equal(parse('coffee @Starbucks').valid, false);
@@ -923,5 +931,17 @@ assert.equal(exported.rows[0][8], 'yes');
 
 assert.equal(formatMoney(1234, 'USD', 'en-US', true), '••••');
 assert.equal(formatMoney(1234, 'USD', 'en-US'), '$12.34');
+
+// Ledger search ignores formatted and plain amounts while balances are hidden.
+import { DEFAULT_FILTERS, filterTransactions } from '../src/domain/ledger';
+const searchable = [transaction({ amount: -1250, notes: 'lunch' })];
+const searchFilters = { ...DEFAULT_FILTERS, search: '12.50' };
+assert.equal(filterTransactions(searchable, searchFilters, new Map(), 'USD', 'en-US').length, 1);
+assert.equal(filterTransactions(searchable, searchFilters, new Map(), 'USD', 'en-US', true).length, 0);
+assert.equal(
+  filterTransactions(searchable, { ...DEFAULT_FILTERS, search: 'lunch' }, new Map(), 'USD', 'en-US', true)
+    .length,
+  1,
+);
 
 console.log('money, parser, budget, recurring, reports and forecast smoke checks passed');

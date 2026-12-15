@@ -66,8 +66,8 @@ export function scopeTransactions(
 }
 
 /**
- * Applies the toolbar filters. Search covers the payee name, notes and the
- * displayed amount, which is what people usually type into a ledger search.
+ * Applies the toolbar filters. Search covers the payee name, notes and tags,
+ * plus the displayed amount unless Hide balances is on.
  */
 export function filterTransactions(
   transactions: readonly Transaction[],
@@ -75,6 +75,7 @@ export function filterTransactions(
   payeeNames: ReadonlyMap<string, string>,
   currency: string,
   locale: string,
+  hideBalances = false,
 ): Transaction[] {
   const search = filters.search.trim().toLowerCase();
 
@@ -95,14 +96,15 @@ export function filterTransactions(
 
     if (!search) return true;
     const payee = transaction.payeeId ? (payeeNames.get(transaction.payeeId) ?? '') : '';
-    const amount = formatMoney(Math.abs(transaction.amount), currency, locale).toLowerCase();
-    const plainAmount = (Math.abs(transaction.amount) / 100).toFixed(2);
+    const matchesAmount =
+      !hideBalances &&
+      (formatMoney(Math.abs(transaction.amount), currency, locale).toLowerCase().includes(search) ||
+        (Math.abs(transaction.amount) / 100).toFixed(2).includes(search));
     return (
       payee.toLowerCase().includes(search) ||
       transaction.notes.toLowerCase().includes(search) ||
       transaction.tags.some((tag) => tag.toLowerCase().includes(search)) ||
-      amount.includes(search) ||
-      plainAmount.includes(search)
+      matchesAmount
     );
   });
 }

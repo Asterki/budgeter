@@ -13,6 +13,7 @@ interface FilterBarProps {
   categories: Category[];
   tags: string[];
   showAccountFilter: boolean;
+  hideBalances: boolean;
   searchRef: RefObject<HTMLInputElement>;
 }
 
@@ -30,6 +31,7 @@ export function FilterBar({
   categories,
   tags,
   showAccountFilter,
+  hideBalances,
   searchRef,
 }: FilterBarProps) {
   function patch(next: Partial<LedgerFilters>) {
@@ -58,7 +60,9 @@ export function FilterBar({
             className="input search-field__input"
             value={filters.search}
             onChange={(event) => patch({ search: event.target.value })}
-            placeholder="Search payee, notes or amount…"
+            placeholder={
+              hideBalances ? 'Search payee, notes or tags…' : 'Search payee, notes or amount…'
+            }
             aria-label="Search transactions"
           />
           <kbd className="search-field__kbd">/</kbd>

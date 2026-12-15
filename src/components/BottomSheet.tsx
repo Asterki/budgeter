@@ -4,8 +4,9 @@
  * unmounts completely when closed (no exit animation to keep in sync).
  */
 
-import { useEffect, useId, useRef, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { FiX } from 'react-icons/fi';
+import { useFocusTrap, useModalEscape } from './modal';
 
 interface BottomSheetProps {
   open: boolean;
@@ -14,6 +15,8 @@ interface BottomSheetProps {
   children: ReactNode;
   footer?: ReactNode;
   accent?: string;
+  closeDisabled?: boolean;
+  initialFocusRef?: RefObject<HTMLElement>;
 }
 
 /** Dragged past this fraction of its own height and the sheet closes. */
@@ -21,19 +24,30 @@ const DISMISS_RATIO = 0.28;
 /** …or flicked faster than this, in pixels per millisecond. */
 const DISMISS_VELOCITY = 0.7;
 
-export function BottomSheet({ open, title, onClose, children, footer, accent }: BottomSheetProps) {
+export function BottomSheet({
+  open,
+  title,
+  onClose,
+  children,
+  footer,
+  accent,
+  closeDisabled = false,
+  initialFocusRef,
+}: BottomSheetProps) {
   const titleId = useId();
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ startY: number; startTime: number; height: number } | null>(null);
 
+  useModalEscape(open, onClose);
+  useFocusTrap(open, sheetRef, initialFocusRef);
+
   useEffect(() => {
-    if (!open) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+    if (!closeDisabled) return;
+    const node = sheetRef.current;
+    if (!node) return;
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || !node.contains(active) || active.matches(':disabled')) node.focus();
+  }, [closeDisabled]);
 
   if (!open) return null;
 
@@ -66,16 +80,24 @@ export function BottomSheet({ open, title, onClose, children, footer, accent }: 
     const velocity = dy / Math.max(1, performance.now() - drag.startTime);
     sheet.style.transition = '';
     sheet.style.transform = '';
-    if (dy > drag.height * DISMISS_RATIO || velocity > DISMISS_VELOCITY) onClose();
+    if (!closeDisabled && (dy > drag.height * DISMISS_RATIO || velocity > DISMISS_VELOCITY)) onClose();
   }
 
   return (
-    <div className="sheet-backdrop" role="presentation" onClick={onClose}>
+    <div
+      className="sheet-backdrop"
+      role="presentation"
+      onClick={() => {
+        if (!closeDisabled) onClose();
+      }}
+    >
       <div
         ref={sheetRef}
+        tabIndex={-1}
         className="sheet"
         role="dialog"
         aria-modal="true"
+        aria-busy={closeDisabled || undefined}
         aria-labelledby={titleId}
         style={accent ? { borderTop: `2px solid ${accent}` } : undefined}
         onClick={(event) => event.stopPropagation()}
@@ -93,7 +115,13 @@ export function BottomSheet({ open, title, onClose, children, footer, accent }: 
           <span className="sheet__title" id={titleId}>
             {title}
           </span>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            className="icon-button"
+            onClick={onClose}
+            disabled={closeDisabled}
+            aria-label="Close"
+          >
             <FiX aria-hidden="true" />
           </button>
         </header>

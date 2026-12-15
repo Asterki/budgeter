@@ -1,6 +1,6 @@
 /** Budget workspace: monthly limits per category, grouped by envelope. */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FiChevronLeft, FiChevronRight, FiCopy, FiTrendingUp } from 'react-icons/fi';
 
 import { useBudget } from '../state/store';
@@ -27,6 +27,7 @@ interface BudgetRowProps {
   status: ReturnType<typeof budgetStatus>;
   currency: string;
   locale: string;
+  masked: boolean;
   onSetLimit: (categoryId: string, month: string, limit: number) => void;
   onSetRollover: (categoryId: string, month: string, rollover: boolean) => void;
   onOpen: () => void;
@@ -39,19 +40,41 @@ function BudgetRow({
   status,
   currency,
   locale,
+  masked,
   onSetLimit,
   onSetRollover,
   onOpen,
 }: BudgetRowProps) {
   const [draft, setDraft] = useState(budget ? (budget.limit / 100).toFixed(2) : '');
   const [editing, setEditing] = useState(false);
+  const cancelled = useRef(false);
+  const returnFocus = useRef(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const maskedDisplay = masked && !editing;
 
   useEffect(() => {
     if (!editing) setDraft(budget ? (budget.limit / 100).toFixed(2) : '');
   }, [budget, editing]);
 
+  useEffect(() => {
+    if (editing && masked) inputRef.current?.focus();
+  }, [editing, masked]);
+
+  useEffect(() => {
+    if (!editing && masked && returnFocus.current) {
+      returnFocus.current = false;
+      buttonRef.current?.focus();
+    }
+  }, [editing, masked]);
+
   function commit() {
     setEditing(false);
+    if (cancelled.current) {
+      cancelled.current = false;
+      setDraft(budget ? (budget.limit / 100).toFixed(2) : '');
+      return;
+    }
     const parsed = parseAmount(draft, locale);
     const limit = Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
     setDraft(limit === 0 ? '' : (limit / 100).toFixed(2));
@@ -77,7 +100,7 @@ function BudgetRow({
           {status.rolloverIn !== 0 && (
             <span className={`chip chip--${status.rolloverIn < 0 ? 'error' : 'default'}`}>
               {status.rolloverIn > 0 ? 'Rollover in ' : 'Overspend carried '}
-              {formatMoney(Math.abs(status.rolloverIn), currency, locale)}
+              {formatMoney(Math.abs(status.rolloverIn), currency, locale, masked)}
             </span>
           )}
         </div>
@@ -87,37 +110,55 @@ function BudgetRow({
         </div>
 
         <p className="budget-row__meta">
-          <span>{formatMoney(status.spent, currency, locale)} spent</span>
+          <span>{formatMoney(status.spent, currency, locale, masked)} spent</span>
           <span className={status.remaining < 0 ? 'amount--out' : 'amount--in'}>
             {status.remaining < 0 ? 'over by ' : 'left '}
-            {formatMoney(Math.abs(status.remaining), currency, locale)}
+            {formatMoney(Math.abs(status.remaining), currency, locale, masked)}
           </span>
         </p>
       </div>
 
       <div className="budget-row__controls">
-        <label className="field budget-row__limit">
+        <div className="field budget-row__limit">
           <span className="field__label">Limit</span>
-          <input
-            className="input input--amount"
-            inputMode="decimal"
-            value={draft}
-            placeholder="0.00"
-            aria-label={`${category.name} monthly limit`}
-            onFocus={() => setEditing(true)}
-            onChange={(event) => setDraft(event.target.value)}
-            onBlur={commit}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.currentTarget.blur();
-              } else if (event.key === 'Escape') {
-                setEditing(false);
-                setDraft(budget ? (budget.limit / 100).toFixed(2) : '');
-                event.currentTarget.blur();
-              }
-            }}
-          />
-        </label>
+          {maskedDisplay ? (
+            <button
+              ref={buttonRef}
+              type="button"
+              className="input input--amount budget-row__masked"
+              aria-label={`Edit ${category.name} monthly limit (hidden)`}
+              onClick={() => {
+                cancelled.current = false;
+                setEditing(true);
+              }}
+            >
+              ••••
+            </button>
+          ) : (
+            <input
+              ref={inputRef}
+              className="input input--amount"
+              inputMode="decimal"
+              value={draft}
+              placeholder="0.00"
+              aria-label={`${category.name} monthly limit`}
+              onFocus={() => setEditing(true)}
+              onChange={(event) => setDraft(event.target.value)}
+              onBlur={commit}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  returnFocus.current = masked;
+                  event.currentTarget.blur();
+                } else if (event.key === 'Escape') {
+                  cancelled.current = true;
+                  returnFocus.current = masked;
+                  setEditing(false);
+                  event.currentTarget.blur();
+                }
+              }}
+            />
+          )}
+        </div>
         <label className="budget-row__rollover" title="Carry the remaining amount into next month">
           <input
             type="checkbox"
@@ -135,6 +176,7 @@ export function BudgetView({ onOpenCategory }: BudgetViewProps) {
   const { categories, categoryGroups, budgets, transactions, settings, setBudget, copyBudgets } = useBudget();
   const [month, setMonth] = useState(() => currentMonth(todayISO()));
   const [notice, setNotice] = useState('');
+  const hidden = settings.hideBalances;
 
   const summary = useMemo(
     () => monthSummary(month, transactions, budgets, categories),
@@ -214,9 +256,9 @@ export function BudgetView({ onOpenCategory }: BudgetViewProps) {
         <div>
           <h1 className="budget__title">Budget</h1>
           <p className="budget__summary">
-            {formatMoney(summary.income, settings.currency, settings.locale)} in
+            {formatMoney(summary.income, settings.currency, settings.locale, hidden)} in
             {' · '}
-            {formatMoney(summary.spent, settings.currency, settings.locale)} out
+            {formatMoney(summary.spent, settings.currency, settings.locale, hidden)} out
             {' · '}
             {summary.savingsRate >= 0 ? 'saved ' : 'overspent '}
             {Intl.NumberFormat(settings.locale, { style: 'percent', maximumFractionDigits: 0 }).format(
@@ -255,11 +297,11 @@ export function BudgetView({ onOpenCategory }: BudgetViewProps) {
       <div className="budget__cards">
         <div className="budget-card">
           <span className="budget-card__label">Budgeted</span>
-          <strong>{formatMoney(summary.budgeted, settings.currency, settings.locale)}</strong>
+          <strong>{formatMoney(summary.budgeted, settings.currency, settings.locale, hidden)}</strong>
         </div>
         <div className="budget-card">
           <span className="budget-card__label">Spent</span>
-          <strong>{formatMoney(summary.spent, settings.currency, settings.locale)}</strong>
+          <strong>{formatMoney(summary.spent, settings.currency, settings.locale, hidden)}</strong>
           <span className="budget-card__meter" aria-hidden="true">
             <span
               className={`budget-card__meter-fill${totalPct >= 100 ? ' is-over' : ''}`}
@@ -270,12 +312,12 @@ export function BudgetView({ onOpenCategory }: BudgetViewProps) {
         <div className="budget-card">
           <span className="budget-card__label">Left to spend</span>
           <strong className={summary.remaining < 0 ? 'amount--out' : ''}>
-            {formatMoney(summary.remaining, settings.currency, settings.locale)}
+            {formatMoney(summary.remaining, settings.currency, settings.locale, hidden)}
           </strong>
         </div>
         <div className="budget-card">
           <span className="budget-card__label">Unbudgeted</span>
-          <strong>{formatMoney(summary.unbudgeted, settings.currency, settings.locale)}</strong>
+          <strong>{formatMoney(summary.unbudgeted, settings.currency, settings.locale, hidden)}</strong>
         </div>
       </div>
 
@@ -288,7 +330,7 @@ export function BudgetView({ onOpenCategory }: BudgetViewProps) {
           <FiTrendingUp aria-hidden="true" />
           Set all from 3-month average
         </button>
-        {notice && <span className="budget__notice">{notice}</span>}
+        {notice && <span className="budget__notice" role="status" aria-live="polite">{notice}</span>}
       </div>
 
       {grouped.length === 0 ? (
@@ -310,6 +352,7 @@ export function BudgetView({ onOpenCategory }: BudgetViewProps) {
                     }, 0),
                     settings.currency,
                     settings.locale,
+                    hidden,
                   )}
                 </span>
               </header>
@@ -325,6 +368,7 @@ export function BudgetView({ onOpenCategory }: BudgetViewProps) {
                     status={status}
                     currency={settings.currency}
                     locale={settings.locale}
+                    masked={hidden}
                     onSetLimit={handleSetLimit}
                     onSetRollover={handleSetRollover}
                     onOpen={() => onOpenCategory(category.id, month)}

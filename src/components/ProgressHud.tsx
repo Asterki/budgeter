@@ -1,6 +1,6 @@
 /** Compact level badge with a budget-habit popover. */
 
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { FiAward, FiX, FiZap } from 'react-icons/fi';
 
 import { ACHIEVEMENTS } from '../domain/achievements';
@@ -8,6 +8,7 @@ import { levelProgress, COMBO_CAP } from '../domain/progress';
 import { useBudget } from '../state/store';
 import { useSyncStatus } from '../state/hooks';
 import type { SyncStatus } from '../sync/types';
+import { useFocusTrap, useModalEscape } from './modal';
 
 /** Six-pixel dot: the only always-visible sync signal in the shell. */
 function syncDot(status: SyncStatus): { tone: string; title: string } | null {
@@ -38,15 +39,9 @@ export function ProgressHud() {
   const { level, floor, next } = levelProgress(progress.xp);
   const ratio = next > floor ? Math.min(1, (progress.xp - floor) / (next - floor)) : 0;
   const unlocked = new Set(progress.unlocked);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false);
-    }
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalEscape(open, () => setOpen(false));
+  useFocusTrap(open, panelRef);
 
   return (
     <div className="hud">
@@ -82,7 +77,14 @@ export function ProgressHud() {
       {open && (
         <>
           <div className="hud__backdrop" onClick={() => setOpen(false)} aria-hidden="true" />
-          <div className="hud__popover" role="dialog" aria-label="Progress">
+          <div
+            ref={panelRef}
+            tabIndex={-1}
+            className="hud__popover"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Progress"
+          >
             <header className="hud__head">
               <div>
                 <strong>Level {level}</strong>

@@ -10,11 +10,13 @@ import {
 
 import { AccountDialog } from './components/AccountDialog';
 import { AppShell, useIsMobile } from './components/AppShell';
+import { Dialog } from './components/Dialog';
 import { Rewards } from './components/Rewards';
 import { Sidebar } from './components/Sidebar';
 import { Toasts } from './components/Toasts';
 import { TopBar } from './components/TopBar';
 import { TransactionDetail } from './components/TransactionDetail';
+import { UserManual } from './docs/UserManual';
 import { monthRange } from './domain/budget';
 import { useBudget } from './state/store';
 import {
@@ -56,6 +58,7 @@ export function App() {
   const [selection, setSelection] = useState<NavSelection>(INITIAL_SELECTION);
   const [detail, setDetail] = useState<{ transactionId: string | null } | null>(null);
   const [accountDialog, setAccountDialog] = useState<Account | null | undefined>(undefined);
+  const [manualOpen, setManualOpen] = useState(false);
   const [searchSignal, setSearchSignal] = useState(0);
   const [composeSignal, setComposeSignal] = useState(0);
   const [budgetJump, setBudgetJump] = useState<{
@@ -89,11 +92,25 @@ export function App() {
           target.tagName === 'SELECT' ||
           target.isContentEditable);
 
-      if (event.key === 'Escape' && detail) {
+      if (event.key === 'Escape' && detail && !typing) {
         setDetail(null);
         return;
       }
       if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
+
+      if (event.key === '?') {
+        if (manualOpen) {
+          event.preventDefault();
+          setManualOpen(false);
+          return;
+        }
+        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+        event.preventDefault();
+        setManualOpen(true);
+        return;
+      }
+
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
 
       if (event.key === 'n') {
         event.preventDefault();
@@ -117,7 +134,7 @@ export function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [detail]);
+  }, [detail, manualOpen]);
 
   if (!ready) {
     return <div className="boot-screen">Loading your budget…</div>;
@@ -158,6 +175,7 @@ export function App() {
           onSelect={setSelection}
           onAddAccount={() => setAccountDialog(null)}
           onEditAccount={(account) => setAccountDialog(account)}
+          onOpenManual={() => setManualOpen(true)}
         />
       }
       panel={
@@ -232,11 +250,13 @@ export function App() {
       )}
       {selection.view === 'reports' && <ReportsView />}
       {selection.view === 'forecast' && <ForecastView />}
-      {selection.view === 'settings' && <SettingsView />}
+      {selection.view === 'settings' && (
+        <SettingsView onOpenManual={() => setManualOpen(true)} />
+      )}
       {selection.view === 'more' && (
         <MoreView
-          active={selection.view}
           onSelect={(view) => setSelection((prev) => ({ ...prev, view }))}
+          onOpenManual={() => setManualOpen(true)}
         />
       )}
 
@@ -253,6 +273,12 @@ export function App() {
           account={accountDialog}
           onClose={() => setAccountDialog(undefined)}
         />
+      )}
+
+      {manualOpen && (
+        <Dialog title="User manual" wide onClose={() => setManualOpen(false)}>
+          <UserManual />
+        </Dialog>
       )}
 
       <Rewards settings={settings} />
