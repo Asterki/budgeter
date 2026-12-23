@@ -148,14 +148,17 @@ kbd {
 .app {
   display: flex;
   flex-direction: column;
+  height: 100vh;
   height: 100dvh;
+  min-width: 0;
   overflow: hidden;
 }
 
 .app__body {
-  flex: 1;
+  flex: 1 1 0;
   display: flex;
   min-height: 0;
+  min-width: 0;
 }
 
 .workspace {
@@ -1565,7 +1568,7 @@ kbd {
 
 @media (max-width: 860px) {
   .workspace {
-    padding: var(--space-md) var(--space-md) calc(var(--tabbar-height) + var(--space-md));
+    padding: var(--space-md) var(--space-md) calc(48px + var(--space-lg) + var(--space-sm));
     border-left: 0;
   }
 
@@ -1677,6 +1680,10 @@ kbd {
   .search-field {
     flex: 1 1 100%;
     min-width: 0;
+  }
+
+  .search-field__kbd {
+    display: none;
   }
 
   .filter-field {
@@ -3605,12 +3612,6 @@ kbd {
   transform: translateY(1px);
 }
 
-@media (max-width: 860px) {
-  .workspace {
-    padding-bottom: calc(var(--tabbar-height) + 96px);
-  }
-}
-
 /* ── Bottom sheet (mobile) ─────────────────────────────────────────────── */
 
 .sheet-backdrop {
@@ -4308,42 +4309,6 @@ kbd {
 }
 
 @media (max-width: 860px) {
-  .filter-bar__row {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: 2px;
-    scrollbar-width: none;
-  }
-
-  .filter-bar__row::-webkit-scrollbar {
-    display: none;
-  }
-
-  .search-field {
-    flex: 0 0 180px;
-  }
-
-  .filter-field .input {
-    width: 116px;
-  }
-
-  .filter-field input[type='date'] {
-    width: 118px;
-  }
-
-  .filter-field--category .input {
-    width: 138px;
-  }
-
-  .filter-field--sort .input {
-    width: 142px;
-  }
-
-  .filter-bar__clear {
-    flex: 0 0 auto;
-    margin-left: 0;
-  }
-
   .ledger__title,
   .budget__title,
   .calendar__title,
@@ -4396,5 +4361,39 @@ kbd {
   .color-picker__swatch {
     width: 32px;
     height: 32px;
+  }
+}
+
+/* Keep the mobile shell bounded to the visible app viewport. */
+@media (max-width: 860px) {
+  .app {
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+  }
+
+  .app__body,
+  .workspace {
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .tabbar {
+    position: relative;
+    inset: auto;
+    flex: 0 0 calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+    width: 100%;
+  }
+
+  .ledger__head,
+  .accounts-view__head,
+  .budget__head,
+  .calendar__head,
+  .reports__head,
+  .forecast__head,
+  .settings__head,
+  .view__header {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

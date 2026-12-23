@@ -197,7 +197,13 @@ export function QuickAdd({
         return;
       }
     }
-    if ((event.key === 'Tab' || (event.key === 'Enter' && suggestionsOpen)) && suggestions.length > 0) {
+    const query = activeToken?.query.trim().toLowerCase();
+    const exactSuggestionMatch =
+      !!query && suggestions.some((suggestion) => suggestion.value.trim().toLowerCase() === query);
+    if (
+      (event.key === 'Tab' || (event.key === 'Enter' && suggestionsOpen && !exactSuggestionMatch)) &&
+      suggestions.length > 0
+    ) {
       event.preventDefault();
       accept(suggestions[Math.min(highlight, suggestions.length - 1)]);
       return;
